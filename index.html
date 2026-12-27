@@ -349,7 +349,7 @@ kbd{font:600 18px/1.1 var(--mono),var(--text);letter-spacing:.5px;background:#15
   <meta property="og:image:width" content="1600">
   <meta property="og:image:height" content="900">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="./game-bbb8f36395025564.js" as="script">
+  <link rel="preload" href="./game-32a177cfbfbedb60.js" as="script">
 </head>
 <body>
   <main id="stage" aria-label="回拨">
@@ -394,73 +394,48 @@ kbd{font:600 18px/1.1 var(--mono),var(--text);letter-spacing:.5px;background:#15
   <div id="vertical"><b>回拨</b><span>请横握设备，接听来电</span></div>
   <noscript>请使用支持 JavaScript 的浏览器打开游戏。</noscript>
   <script id="library" type="application/json">{}</script>
-  <script>(async function connect(bundles,script){
+  <script>(async function connect({art,audio},script){
   const meter=document.getElementById('progress')
   const status=document.querySelector('#boot p')
-  const total=bundles.reduce((s,b)=>s+b.size,0)
-  const library={art:{},audio:{}}
-  let received=0
   const controller=new AbortController()
   let timeout
-  const reset=()=>{
+  const progress=loaded=>{
     clearTimeout(timeout)
-    timeout=setTimeout(()=>controller.abort(),35000)
-  }
-  const progress=n=>{
-    received+=n
-    reset()
-    const pct=Math.min(100,Math.floor(100*received/total))
-    status.textContent='交换机接入中　'+pct+'%'
+    timeout=setTimeout(()=>controller.abort(),45000)
+    const pct=Math.min(75,Math.floor(75*loaded/art.size))
+    status.textContent=pct===75?'正在启动交换机…':'交换机接入中　'+pct+'%'
     meter.style.width=pct+'%'
-  }
-  const encode=bytes=>{
-    if(typeof bytes.toBase64==='function')return bytes.toBase64()
-    let text=''
-    // Interior chunks end on a base64 triplet, so padding only occurs once.
-    for(let i=0;i<bytes.length;i+=12288){
-      text+=btoa(String.fromCharCode(...bytes.subarray(i,i+12288)))
-    }
-    return text
-  }
-  const unpack=async({type,url,size,entries})=>{
-    const response=await fetch(url,{signal:controller.signal,credentials:'omit'})
-    if(!response.ok)throw Error(type+' '+response.status)
-    let data
-    if(response.body?.getReader){
-      data=new Uint8Array(size)
-      const reader=response.body.getReader()
-      let at=0
-      for(;;){
-        const {done,value}=await reader.read()
-        if(done)break
-        data.set(value,at)
-        at+=value.byteLength
-        progress(value.byteLength)
-      }
-      if(at!==size)throw Error('Short response')
-    }else{
-      data=new Uint8Array(await response.arrayBuffer())
-      if(data.length!==size)throw Error('Short response')
-      progress(size)
-    }
-    let pos=0
-    for(const [key,n] of entries){
-      library[type][key]=encode(data.subarray(pos,pos+n))
-      pos+=n
-    }
   }
   try{
     progress(0)
-    await Promise.all(bundles.map(unpack))
+    const response=await fetch(art.url,{signal:controller.signal,credentials:'omit'})
+    if(!response.ok)throw Error('Art HTTP '+response.status)
+    const data=new Uint8Array(art.size)
+    let loaded=0
+    if(response.body?.getReader){
+      const reader=response.body.getReader()
+      for(;;){
+        const {done,value}=await reader.read()
+        if(done)break
+        data.set(value,loaded)
+        loaded+=value.byteLength
+        progress(loaded)
+      }
+    }else {
+      const bytes=await response.arrayBuffer()
+      data.set(new Uint8Array(bytes))
+      loaded=bytes.byteLength
+      progress(loaded)
+    }
+    if(loaded!==art.size)throw Error('Incomplete artwork')
     clearTimeout(timeout)
-    status.textContent='接通中'
-    document.getElementById('library').textContent=JSON.stringify(library)
+    document.getElementById('library').textContent=JSON.stringify({art:JSON.parse(new TextDecoder().decode(data)),audio})
     await new Promise((ok,fail)=>{
       const node=document.createElement('script')
       node.src=script
       node.onload=ok
       node.onerror=fail
-      timeout=setTimeout(fail,40000)
+      timeout=setTimeout(fail,55000)
       document.body.appendChild(node)
     })
     clearTimeout(timeout)
@@ -476,7 +451,7 @@ kbd{font:600 18px/1.1 var(--mono),var(--text);letter-spacing:.5px;background:#15
     document.getElementById('boot')?.append(retry)
     retry.focus()
   }
-})([{"type":"art","url":"./art-80bac3a46417500a.bin","size":5111568,"entries":[["cover",231814],["wordmark",17016],["portrait",17848],["pulse",244332],["after",170832],["train",17722],["exchange",175462],["station",143284],["home",219700],["water",270414],["central",276612],["in0",266668],["in1",214224],["in2",180466],["in3",320698],["in4",317866],["lid1",16076],["lid2",14830],["lid3",16354],["lid4",19004],["item0",22302],["item1",13478],["item2",18020],["item3",13630],["item4",13188],["item5",18710],["item6",15712],["item7",14354],["item8",5864],["operator",23190],["run0",27286],["run1",24500],["run2",25348],["run3",27498],["run4",29084],["run5",26078],["run6",25384],["run7",27276],["down",18604],["down0",19500],["down1",21308],["down2",20602],["down3",20682],["down4",18732],["down5",20336],["down6",20170],["down7",21186],["up",21280],["up0",22218],["up1",23020],["up2",22234],["up3",23396],["up4",22024],["up5",22440],["up6",22236],["up7",22876],["foe0",13732],["foe0_1",13642],["foe0_2",13634],["foe0_3",13672],["foe0_4",14064],["foe0_5",14136],["foe1",12342],["foe1_1",11792],["foe1_2",11952],["foe1_3",12200],["foe1_4",12560],["foe1_5",12408],["foe1_6",13906],["foe2",15052],["foe2_1",13838],["foe2_2",14998],["foe2_3",15444],["foe2_4",15378],["foe2_5",16012],["foe2_6",13180],["foe2_7",13514],["foe3",16374],["foe3_1",15124],["foe3_2",15248],["foe3_3",16106],["foe3_4",15410],["foe3_5",15628],["foe3_6",13348],["foe4",14634],["foe4_1",17946],["foe4_2",17740],["foe4_3",14606],["foe4_4",17334],["foe4_5",17030],["foe4_6",12154],["foe5",9672],["foe5_1",9722],["foe5_2",9646],["foe5_3",9302],["foe5_4",9000],["foe5_5",9572],["foe6",106504],["foe6_1",106960],["foe6_2",108116],["foe6_3",106008],["foe6_4",107246],["foe6_5",108714]]},{"type":"audio","url":"./audio-1e48d232fe0e9279.bin","size":5549488,"entries":[["title",902372],["day",1701692],["red",812108],["last",1783148],["bell",115052],["transit",91628],["attack",68012],["foley",75476]]}],"./game-bbb8f36395025564.js")</script>
+})({"art":{"url":"./art-bde688deb5440be4.json","size":3021530},"audio":{"url":"./audio-587711ea1ba4c397.bin","entries":[["bell",115052],["foley",75476],["attack",68012],["transit",91628],["day",1701692],["red",812108],["title",902372],["last",1783148]]}},"./game-32a177cfbfbedb60.js")</script>
 <script type="text/plain" id="licenses">The MIT License (MIT)
 
 Copyright (c) 2024 Richard Davey, Phaser Studio Inc.
